@@ -26,7 +26,7 @@ flowchart LR
 
 | Component | Current notebook configuration |
 | --- | --- |
-| Dataset | Hugging Face Datasets, `cnn_dailymail`, configuration `1.0.0` |
+| Dataset | Hugging Face Datasets, `abisee/cnn_dailymail`, configuration `1.0.0` |
 | Model | `t5-small`, loaded with `T5ForConditionalGeneration` |
 | Tokenizer | `T5Tokenizer` |
 | Text preprocessing | Lowercasing and NLTK word tokenization |
@@ -34,7 +34,7 @@ flowchart LR
 | Generation | Maximum length 150, four beams, length penalty 2.0, early stopping |
 | Evaluation | ROUGE-1, ROUGE-2, and ROUGE-L with stemming |
 
-The current `summarize(text)` function tokenizes an article, generates output IDs, and decodes the generated summary. The evaluation function compares the generated text with the dataset's reference highlights.
+The notebook streams one training example at a time. The article and reference come from a single record, so changing the index also changes the model input and the reference used for scoring.
 
 ## Environment
 
@@ -65,43 +65,23 @@ jupyter lab
 
 Open `text-summarization.ipynb`. The notebook downloads NLTK resources, dataset files, and model assets, so the first run requires network access. Compatibility with current package and dataset versions has not been revalidated.
 
-## Running the existing notebook
+## Run and interpret the example
 
-The notebook preserves an exploratory workflow with a saved-dataset step. To use it on a new machine, account for the following details.
+Open the notebook and run the cells in order. Change `sample_index` in the last code cell and rerun that cell to inspect another example. No local dataset directory is required.
 
-1. Load the dataset and run preprocessing, or supply a compatible dataset saved on disk.
-2. The cell containing `load_from_disk('processed_dataset')` expects that directory to exist. If you have just created `dataset` in memory, skip the load-from-disk cell or save the dataset first.
-3. Load T5-small and its tokenizer.
-4. Run the cell defining `summarize` and generating the first article's summary.
-5. Run the ROUGE evaluation cell.
-6. If you change `sample_text` to another article, regenerate the summary and select that same article's reference before evaluating.
+The original saved run on training example 0 recorded these F1 scores, rounded to three decimal places.
 
-For example, after the functions and dataset are loaded, keep the sample index consistent.
+| ROUGE-1 | ROUGE-2 | ROUGE-L |
+| ---: | ---: | ---: |
+| 0.600 | 0.477 | 0.578 |
 
-```python
-sample_index = 1
-sample_text = dataset["train"][sample_index]["article"]
-reference_summary = dataset["train"][sample_index]["highlights"]
+These values describe one article. The revised notebook has been checked for sample pairing, but the model has not been rerun to reproduce the scores. Package versions and dataset ordering can affect the result.
 
-generated_summary = summarize(sample_text)
-evaluation = evaluate_summary(generated_summary, reference_summary)
-print(generated_summary)
-print(evaluation)
-```
+ROUGE measures word and sequence overlap. A summary can reuse a name or number while attributing it to the wrong event. Review the article alongside the output, especially when the 512-token input limit removes part of the article.
 
-## Interpreting the results
+## Next experiment
 
-The saved workflow evaluates a sample from the training split. That provides an example of the evaluation code, but it does not establish performance on unseen data. There is no verified aggregate result table in this release.
-
-The 512-token input limit can discard part of a long article. The current function also passes text directly without an explicit `summarize:` task prefix. Both choices should be examined when establishing a reproducible T5 baseline.
-
-## Next steps
-
-- Make the dataset preparation and caching steps reproducible.
-- Record dependency versions and a fixed evaluation subset.
-- Compare preprocessing choices and task-prefix handling.
-- Add an extractive baseline and aggregate ROUGE results on held-out examples.
-- Review factual consistency and examples where the model omits important information.
+Compare the existing direct input with a `summarize:` prefix and a lead-sentence baseline on the same held-out articles. Record factual errors separately from overlap scores.
 
 ## References
 
