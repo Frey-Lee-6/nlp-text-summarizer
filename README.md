@@ -1,28 +1,12 @@
-# T5 Text Summarization
-
-**A notebook experiment in abstractive summarization using pretrained T5-small and CNN/Daily Mail articles.**
+# T5-small and a simple news baseline
 
 [Open the notebook](text-summarization.ipynb) · [Portfolio](https://github.com/Frey-Lee-6)
 
-## Overview
+Can the opening sentences of a news article cover the same facts as a generated summary? The notebook compares pretrained T5-small with Lead-3, the first three sentences of the same article. Both summaries use the same reference highlights. Inspect the text alongside the scores to catch errors that word overlap misses.
 
-This project explores how a text-to-text transformer can generate a shorter version of a news article, and how that output can be compared with a reference summary.
+## Method
 
-The notebook loads a news dataset, performs text preprocessing, runs pretrained T5-small inference, and computes ROUGE scores for a sample. It is an exploratory inference and evaluation workflow. A model-training loop and a held-out benchmark have not yet been added.
-
-## Workflow
-
-```mermaid
-flowchart LR
-    Data[CNN/Daily Mail] --> Prep[Lowercase and tokenize]
-    Prep --> Tokens[T5 tokenizer]
-    Tokens --> Model[Pretrained T5-small]
-    Model --> Summary[Generated summary]
-    Reference[Reference highlights] --> Score[ROUGE evaluation]
-    Summary --> Score
-```
-
-## Implementation details
+The notebook streams a single training example from CNN/Daily Mail. It selects the lead sentences before lowercasing and tokenisation. T5 sees up to 512 tokens, with no explicit task prefix. The two outputs can differ in length, which affects the comparison.
 
 | Component | Current notebook configuration |
 | --- | --- |
@@ -33,8 +17,6 @@ flowchart LR
 | Input length | Truncated to a maximum of 512 tokens |
 | Generation | Maximum length 150, four beams, length penalty 2.0, early stopping |
 | Evaluation | ROUGE-1, ROUGE-2, and ROUGE-L with stemming |
-
-The notebook streams one training example at a time. The article and reference come from a single record, so changing the index also changes the model input and the reference used for scoring.
 
 ## Environment
 
@@ -69,7 +51,7 @@ Open `text-summarization.ipynb`. The notebook downloads NLTK resources, dataset 
 
 Open the notebook and run the cells in order. Change `sample_index` in the last code cell and rerun that cell to inspect another example. No local dataset directory is required.
 
-The original saved run on training example 0 recorded these F1 scores, rounded to three decimal places.
+Before adding Lead-3, the original saved T5 run on training example 0 recorded these F1 scores, rounded to three decimal places.
 
 | ROUGE-1 | ROUGE-2 | ROUGE-L |
 | ---: | ---: | ---: |
@@ -79,9 +61,9 @@ These values describe one article. The revised notebook has been checked for sam
 
 ROUGE measures word and sequence overlap. A summary can reuse a name or number while attributing it to the wrong event. Review the article alongside the output, especially when the 512-token input limit removes part of the article.
 
-## Next experiment
+## Limits
 
-Compare the existing direct input with a `summarize:` prefix and a lead-sentence baseline on the same held-out articles. Record factual errors separately from overlap scores.
+The original example provides no Lead-3 score. A stronger experiment would freeze a held-out sample, compare both methods at similar lengths and report omissions and factual errors separately.
 
 ## References
 
